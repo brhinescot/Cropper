@@ -119,12 +119,25 @@ namespace Fusion8.Cropper
 
         protected void PaintLayeredWindow()
         {
-            if (Bounds.Size == Size.Empty && (ClientRectangle.Width != 0 || ClientRectangle.Height != 0)) 
+            // Resize/minimize can deliver a transient client area with non-positive
+            // dimensions, and GDI+ may refuse very large surfaces in a 32-bit
+            // process; skipping the frame is safe because the next size event
+            // repaints the layer.
+            if (ClientRectangle.Width <= 0 || ClientRectangle.Height <= 0)
                 return;
-            
-            using (Bitmap surface = new Bitmap(ClientRectangle.Width, ClientRectangle.Height, PixelFormat.Format32bppArgb))
+
+            try
             {
-                PaintLayeredWindow(surface, layerOpacity);
+                using (Bitmap surface = new Bitmap(ClientRectangle.Width, ClientRectangle.Height, PixelFormat.Format32bppArgb))
+                {
+                    PaintLayeredWindow(surface, layerOpacity);
+                }
+            }
+            catch (ArgumentException)
+            {
+            }
+            catch (OutOfMemoryException)
+            {
             }
         }
 
